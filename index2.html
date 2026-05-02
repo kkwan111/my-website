@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIO-AWAKE | Next-Gen Blockchain Therapy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Spline Viewer Component -->
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.0.94/build/spline-viewer.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- MediaPipe Libraries for Pose Detection -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <style>
+        /* 프리텐다드 폰트 적용 */
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+        
+        :root {
+            --brand-green: #00b894;
+            --guide-blue: #00d2ff;
+            --transition-speed: 1.2s;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #000;
+            color: #ffffff;
+            overflow-x: hidden;
+            line-height: 1.65;
+            transition: background-color var(--transition-speed) cubic-bezier(0.22, 1, 0.36, 1), 
+                        color var(--transition-speed) cubic-bezier(0.22, 1, 0.36, 1);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            scroll-behavior: smooth;
+        }
+
+        /* 라이트 모드 전환 시 UI 대응 */
+        body.light-mode { color: #1a1a1a; }
+        body.light-mode .hero-title {
+            background: linear-gradient(to bottom, #000, #555);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        body.light-mode .glass-card { background: rgba(0, 0, 0, 0.03); border-color: rgba(0, 0, 0, 0.06); }
+        body.light-mode .text-gray-400 { color: #666; }
+        body.light-mode nav.nav-container { background: rgba(255, 255, 255, 0.85); border-bottom-color: rgba(0,0,0,0.05); }
+        body.light-mode .nav-item { color: #555; }
+        body.light-mode .nav-item:hover { color: #000; }
+        body.light-mode .nav-logo { color: #000; }
+        body.light-mode .nav-wallet-btn { background: #1a1a1a; color: #fff; }
+
+        p, span, div, h1, h2, h3 { 
+            word-break: keep-all;
+            letter-spacing: -0.02em; 
+        }
+
+        .nav-container {
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.6s ease;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            color: #94a3b8;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .nav-item-active {
+            background-color: var(--brand-green);
+            color: white !important;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .hero-title {
+            font-size: clamp(60px, 15vw, 180px);
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            line-height: 0.85;
+            margin-bottom: 2rem;
+            background: linear-gradient(to bottom, #fff 0%, rgba(255, 255, 255, 0.4) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-title { 
+            font-size: clamp(34px, 5.5vw, 72px); 
+            font-weight: 700; 
+            letter-spacing: -0.04em; 
+            line-height: 1.15; 
+        }
+
+        .fade-in {
+            opacity: 0;
+            transform: translateY(80px);
+            transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(40px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 48px;
+            padding: 72px;
+            width: 100%;
+            transition: all 0.8s ease;
+        }
+
+        .btn-action {
+            background: #ffffff;
+            color: #000000;
+            padding: 22px 48px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-5px);
+            background: var(--brand-green);
+            color: #fff;
+            box-shadow: 0 20px 40px rgba(0, 184, 148, 0.15);
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+
+        section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* AI Coaching Elements */
+        .coaching-view-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 3rem;
+        }
+
+        .view-panel {
+            position: relative;
+            background: #111;
+            border-radius: 32px;
+            overflow: hidden;
+            aspect-ratio: 4/5;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* [필터 추가] 카메라 화면 선명도 보정 필터 */
+        #webcam-video { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            transform: scaleX(-1);
+            filter: brightness(1.1) contrast(1.15) saturate(1.1); /* 밝기, 대비, 채도 보정 */
+        }
+
+        #output-canvas, #guide-canvas { 
+            position: absolute; 
+            inset: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: 20; 
+            pointer-events: none; 
+        }
+        
+        #output-canvas { transform: scaleX(-1); }
+
+        .guide-gif { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6); }
+        
+        .accuracy-badge {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: var(--brand-green);
+            color: black;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 14px;
+            z-index: 30;
+        }
+
+        .panel-tag {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            z-index: 30;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        #btn-start-cam {
+            cursor: pointer;
+            z-index: 50;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="fixed top-0 w-full z-[100] nav-container">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-xl font-black tracking-tighter nav-logo flex-shrink-0">BIO-AWAKE</div>
+            <div class="hidden lg:flex items-center space-x-1 absolute left-1/2 -translate-x-1/2">
+                <a href="#hero" class="nav-item nav-item-active" data-section="hero"><i data-lucide="home"></i><span>홈</span></a>
+                <a href="#coaching-section" class="nav-item" data-section="coaching-section"><i data-lucide="scan-eye"></i><span>AI 코칭</span></a>
+                <a href="#routine-section" class="nav-item" data-section="routine-section"><i data-lucide="layout-grid"></i><span>루틴 선택</span></a>
+                <a href="#alarm-section" class="nav-item" data-section="alarm-section"><i data-lucide="clock"></i><span>알람 설정</span></a>
+                <a href="#status-section" class="nav-item" data-section="status-section"><i data-lucide="bar-chart-2"></i><span>진행 상황</span></a>
+                <a href="#settings-section" class="nav-item" data-section="settings-section"><i data-lucide="settings"></i><span>설정</span></a>
+            </div>
+            <button class="nav-wallet-btn bg-white text-black px-7 py-2.5 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] hover:scale-105 transition-all flex-shrink-0">
+            log in
+            </button>
+        </div>
+    </nav>
+
+    <!-- 1. Hero -->
+    <section id="hero" class="relative">
+        <div class="max-w-6xl mx-auto text-center">
+            <h2 class="text-emerald-500 font-bold mb-8 tracking-[0.5em] text-[10px] uppercase fade-in">Phase 01: The Origin</h2>
+            <h1 class="hero-title fade-in" id="parallax-title">BIO-AWAKE</h1>
+            <p class="text-xl md:text-3xl text-gray-400 font-light max-w-4xl mx-auto fade-in mb-16 leading-relaxed">
+                아침에 일어나서 5분 <br>이제부터 상쾌한 하루가 시작됩니다.
+            </p>
+            <div class="scroll-indicator fade-in">
+                <p class="text-[9px] font-bold tracking-[0.4em] uppercase opacity-40 mb-4">Start Journey</p>
+                <i data-lucide="chevron-down" class="w-5 h-5 mx-auto animate-bounce opacity-40"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. AI Coaching Section -->
+    <section id="coaching-section">
+        <div class="max-w-7xl mx-auto px-6 w-full">
+            <div class="glass-card fade-in">
+                <header class="mb-12">
+                    <h3 class="text-emerald-500 font-bold mb-4 tracking-[0.4em] text-[10px] uppercase">Vision AI Guide</h3>
+                    <h2 class="section-title">AI 실시간 코칭</h2>
+                    <p class="text-gray-400 mt-4 text-lg font-light">가이드의 모션과 내 관절을 일치시켜 정확도를 높여보세요.</p>
+                </header>
+
+                <div class="coaching-view-container">
+                    <div class="view-panel">
+                        <div class="panel-tag">AI 가이드 모션</div>
+                        <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJndXhscHJndWxsbmphM2pneXFndWxsbmphM2pneXFndWxsbmphM2pnJmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/3o7TKMGpxV33T01UoU/giphy.gif" class="guide-gif" alt="가이드">
+                        <canvas id="guide-canvas"></canvas>
+                    </div>
+
+                    <div class="view-panel" id="user-panel">
+                        <div class="panel-tag">실시간 내 모습</div>
+                        <!-- 카메라 화면 위에 은은한 선명도 레이어 (디테일 업 필터) -->
+                        <div id="cam-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/40 z-10">
+                            <i data-lucide="video" class="w-10 h-10 text-white/20 mb-4"></i>
+                            <button id="btn-start-cam" class="text-[10px] font-bold tracking-widest uppercase bg-white text-black px-6 py-2 rounded-full hover:bg-emerald-500 hover:text-white transition-colors">카메라 켜기</button>
+                        </div>
+                        <video id="webcam-video" playsinline class="hidden"></video>
+                        <canvas id="output-canvas"></canvas>
+                        <div class="accuracy-badge"><span id="acc-percent">0</span>% MATCH</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Routine Choice -->
+    <section id="routine-section">
+        <div class="max-w-7xl mx-auto px-6 w-full">
+            <div class="glass-card fade-in">
+                <div class="grid lg:grid-cols-2 gap-20 items-center">
+                    <div>
+                        <h3 class="text-emerald-500 font-bold mb-6 tracking-widest text-[10px] uppercase">Today's recommended routine</h3>
+                        <h2 class="section-title mb-8">나에게 꼭 맞는<br>루틴 선택.</h2>
+                        <p class="text-lg text-gray-400 leading-relaxed mb-10 font-light">
+                            AI 비서가 당신에게 필요한 스트레칭을 추천해줄거에요.
+                        </p>
+                        <div class="flex gap-4">
+                            <button class="bg-emerald-500 text-white px-8 py-4 rounded-full font-bold text-sm hover:bg-emerald-600 transition">추천 루틴 보기</button>
+                            <button class="border border-white/10 px-8 py-4 rounded-full font-bold text-sm hover:bg-white/5 transition">전체 카탈로그</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="aspect-square bg-white/5 rounded-[40px] flex flex-col items-center justify-center p-8 hover:bg-white/10 transition group border border-white/5">
+                            <i data-lucide="zap" class="w-10 h-10 text-emerald-500 mb-6 group-hover:scale-110 transition"></i>
+                            <span class="font-semibold text-sm">에너지 업</span>
+                        </div>
+                        <div class="aspect-square bg-white/5 rounded-[40px] flex flex-col items-center justify-center p-8 hover:bg-white/10 transition group border border-white/5">
+                            <i data-lucide="moon" class="w-10 h-10 text-blue-500 mb-6 group-hover:scale-110 transition"></i>
+                            <span class="font-semibold text-sm">깊은 숙면</span>
+                        </div>
+                        <div class="aspect-square bg-white/5 rounded-[40px] flex flex-col items-center justify-center p-8 hover:bg-white/10 transition group border border-white/5">
+                            <i data-lucide="brain" class="w-10 h-10 text-orange-500 mb-6 group-hover:scale-110 transition"></i>
+                            <span class="font-semibold text-sm">마인드 풀니스</span>
+                        </div>
+                        <div class="aspect-square bg-white/5 rounded-[40px] flex flex-col items-center justify-center p-8 hover:bg-white/10 transition group border border-white/5">
+                            <i data-lucide="activity" class="w-10 h-10 text-purple-500 mb-6 group-hover:scale-110 transition"></i>
+                            <span class="font-semibold text-sm">심박 조절</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Alarm Setting -->
+    <section id="alarm-section">
+        <div class="max-w-5xl mx-auto px-6 w-full">
+            <div class="glass-card fade-in text-center relative overflow-hidden">
+                <div class="absolute -top-20 -right-20 w-64 h-64 bg-emerald-500/10 blur-[100px] rounded-full"></div>
+                <h3 class="text-emerald-500 font-bold mb-6 tracking-widest text-[10px] uppercase">Smart Wake-up</h3>
+                <h2 class="section-title mb-10">강요된 기상이 아닌,<br>자연스러운 알람 설정.</h2>
+                <div class="bg-white/5 inline-flex items-center gap-10 p-8 rounded-[40px] border border-white/5">
+                    <div class="text-left">
+                        <span class="text-[9px] font-bold uppercase opacity-40 tracking-widest block mb-2">Next Wake-up</span>
+                        <div class="text-5xl font-bold italic">07:25 <span class="text-xl not-italic opacity-40">AM</span></div>
+                    </div>
+                    <div class="w-[1px] h-14 bg-white/10"></div>
+                    <button class="btn-action !py-4 !px-10 text-sm">알람 사용하기</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Progress Status -->
+    <section id="status-section">
+        <div class="max-w-7xl mx-auto px-6 w-full">
+            <div class="grid lg:grid-cols-2 gap-32 items-center">
+                <div class="fade-in">
+                    <h3 class="text-emerald-500 font-bold mb-6 tracking-widest text-[10px] uppercase">Real-time Tracker</h3>
+                    <h2 class="section-title mb-8">데이터로 확인하는<br>나의 진행 상황.</h2>
+                    <p class="text-gray-400 text-xl leading-relaxed mb-12 font-light">
+                        블록체인에 기록된 당신의 아침이 시각화됩니다. 에디터에서 수정한 텍스트 두께와 위치가 실시간으로 반영됩니다.
+                    </p>
+                    <div class="space-y-4">
+                        <div class="p-6 bg-white/5 rounded-2xl border border-white/5 flex justify-between items-center hover:bg-white/10 transition">
+                            <span class="font-medium text-sm">주간 루틴 달성률</span>
+                            <span class="text-emerald-500 font-bold">92%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="fade-in">
+                    <div class="glass-card !p-0 overflow-hidden h-[500px] shadow-2xl">
+                        <spline-viewer url="https://prod.spline.design/QaqhbL-LgKuqIe5Z/scene.splinecode" class="w-full h-full"></spline-viewer>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Settings & Final -->
+    <section id="settings-section">
+        <div class="max-w-4xl mx-auto text-center px-6 fade-in">
+            <h2 class="text-5xl md:text-8xl font-bold tracking-tighter mb-12">Refresh Morning<br>Is Yours.</h2>
+            <div class="flex flex-col md:flex-row gap-5 justify-center">
+                <button class="btn-action !bg-black !text-white hover:!bg-emerald-600 px-14 py-6 text-sm">LOG IN</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // 전역 설정
+        lucide.createIcons();
+
+        // AI 코칭 관련 전역 변수
+        const videoElement = document.getElementById('webcam-video');
+        const canvasElement = document.getElementById('output-canvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const guideCanvas = document.getElementById('guide-canvas');
+        const guideCtx = guideCanvas.getContext('2d');
+        const accPercent = document.getElementById('acc-percent');
+        const startBtn = document.getElementById('btn-start-cam');
+        
+        let pose, camera, time = 0;
+
+        // 가이드 애니메이션 드로잉
+        function drawGuide() {
+            if (!guideCanvas) return;
+            guideCanvas.width = guideCanvas.clientWidth;
+            guideCanvas.height = guideCanvas.clientHeight;
+            const w = guideCanvas.width, h = guideCanvas.height;
+            guideCtx.clearRect(0,0,w,h);
+            
+            time += 0.04;
+            const swing = Math.sin(time) * 0.12;
+
+            const pts = {
+                h: {x:0.5, y:0.2}, sL: {x:0.4, y:0.32}, sR: {x:0.6, y:0.32},
+                eL: {x:0.35-swing, y:0.45}, eR: {x:0.65+swing, y:0.45},
+                wL: {x:0.3-swing*1.5, y:0.6}, wR: {x:0.7+swing*1.5, y:0.6}
+            };
+
+            guideCtx.strokeStyle = '#00d2ff';
+            guideCtx.lineWidth = 5;
+            guideCtx.lineCap = 'round';
+            
+            const line = (p1, p2) => {
+                guideCtx.beginPath(); guideCtx.moveTo(p1.x*w, p1.y*h);
+                guideCtx.lineTo(p2.x*w, p2.y*h); guideCtx.stroke();
+            };
+
+            line(pts.sL, pts.sR); line(pts.sL, pts.eL); line(pts.eL, pts.wL);
+            line(pts.sR, pts.eR); line(pts.eR, pts.wR);
+
+            Object.values(pts).forEach(p => {
+                guideCtx.fillStyle = '#00d2ff';
+                guideCtx.beginPath(); guideCtx.arc(p.x*w, p.y*h, 6, 0, 7); guideCtx.fill();
+                guideCtx.fillStyle = '#fff';
+                guideCtx.beginPath(); guideCtx.arc(p.x*w, p.y*h, 2, 0, 7); guideCtx.fill();
+            });
+            requestAnimationFrame(drawGuide);
+        }
+
+        // 카메라 및 AI 초기화
+        async function initAI() {
+            try {
+                document.getElementById('cam-placeholder').style.display = 'none';
+                videoElement.classList.remove('hidden');
+                
+                pose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}` });
+                pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.5 });
+                
+                pose.onResults(res => {
+                    canvasElement.width = videoElement.videoWidth;
+                    canvasElement.height = videoElement.videoHeight;
+                    canvasCtx.clearRect(0,0,canvasElement.width, canvasElement.height);
+                    if(res.poseLandmarks) {
+                        drawConnectors(canvasCtx, res.poseLandmarks, POSE_CONNECTIONS, {color: '#00b894', lineWidth: 4});
+                        drawLandmarks(canvasCtx, res.poseLandmarks, {color: '#fff', fillColor: '#00b894', radius: 4});
+                        // 매칭률 가짜 시뮬레이션
+                        if(Math.random() > 0.9) accPercent.innerText = Math.floor(85 + Math.random()*12);
+                    }
+                });
+
+                // 카메라 프레임 해상도 최적화 시도
+                camera = new Camera(videoElement, {
+                    onFrame: async () => { await pose.send({image: videoElement}); },
+                    width: 1280, height: 720 // 고해상도로 설정 변경
+                });
+                await camera.start();
+                drawGuide();
+            } catch (err) {
+                console.error("Camera init error:", err);
+            }
+        }
+
+        // 버튼 클릭 이벤트 리스너
+        if (startBtn) {
+            startBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                initAI();
+            });
+        }
+
+        // 배경색 시퀀스 (기존 로직 유지)
+        const colorSequence = [
+            [0, 0, 0, 0],
+            [30, 15, 20, 50],
+            [60, 100, 120, 200],
+            [85, 248, 250, 252],
+            [100, 255, 255, 255]
+        ];
+
+        window.addEventListener('scroll', () => {
+            const scrollY = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPercent = (scrollY / docHeight) * 100;
+
+            let r, g, b;
+            for (let i = 0; i < colorSequence.length - 1; i++) {
+                const start = colorSequence[i];
+                const end = colorSequence[i+1];
+                if (scrollPercent >= start[0] && scrollPercent <= end[0]) {
+                    const range = end[0] - start[0];
+                    const offset = scrollPercent - start[0];
+                    const factor = offset / range;
+                    r = Math.round(start[1] + (end[1] - start[1]) * factor);
+                    g = Math.round(start[2] + (end[2] - start[2]) * factor);
+                    b = Math.round(start[3] + (end[3] - start[3]) * factor);
+                    break;
+                }
+            }
+            document.body.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+            
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            document.body.classList.toggle('light-mode', luminance > 0.6);
+
+            updateActiveNav();
+        });
+
+        const sections = document.querySelectorAll('section');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = item.getAttribute('href').substring(1);
+                const targetSection = document.getElementById(targetId);
+                if (targetSection) {
+                    const targetRect = targetSection.getBoundingClientRect();
+                    const absoluteTop = window.pageYOffset + targetRect.top;
+                    const offset = (window.innerHeight - targetRect.height) / 2;
+                    window.scrollTo({ top: absoluteTop - offset, behavior: 'smooth' });
+                }
+            });
+        });
+
+        function updateActiveNav() {
+            let current = "";
+            sections.forEach(section => {
+                if (window.scrollY >= section.offsetTop - window.innerHeight / 2) {
+                    current = section.getAttribute('id');
+                }
+            });
+            navItems.forEach(item => {
+                item.classList.toggle('nav-item-active', item.getAttribute('data-section') === current);
+            });
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
